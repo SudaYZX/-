@@ -1,0 +1,27 @@
+{
+  "name": "education-support-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python dev.py",
+    "logs": "node scripts/logs.js",
+    "logs:list": "node scripts/logs.js --list",
+    "edu-service-logs": "node scripts/logs.js edu-service",
+    "ai-service-logs": "node scripts/logs.js ai-service",
+    "customer-service-logs": "node scripts/logs.js customer-service",
+    "student-logs": "node scripts/logs.js student",
+    "staff-logs": "node scripts/logs.js staff",
+    "stop": "powershell -NoProfile -ExecutionPolicy RemoteSigned -File ./stop-demo.ps1",
+    "build": "vite build --configLoader native --mode student && vite build --configLoader native --mode staff",
+    "preview": "python dev.py --preview"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "markdown-it": "^15.0.3",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.0",
+    "vite": "^7.0.0"
+  }
+}

@@ -1,0 +1,37 @@
+[project]
+name = "education-customer-service"
+version = "0.2.0"
+description = "会话编排、业务任务槽位机、人工接管与实时推送服务"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.116.0",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.2.9",
+    "pydantic>=2.11.0",
+    "pydantic-settings>=2.10.1",
+    "pyjwt>=2.10.1",
+    "redis>=6.2.0",
+    "sqlalchemy[asyncio]>=2.0.41",
+    "uvicorn[standard]>=0.35.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+]
+# 交互式调试用的 notebook，不属于运行时依赖
+dev = [
+    "notebook>=7.6.3",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]

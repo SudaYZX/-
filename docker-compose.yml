@@ -1,0 +1,123 @@
+# 一键启动基础设施与三个后端服务
+#
+#   cp .env.example .env      # 填写密码与模型 Key
+#   docker compose up -d --build
+#
+# 前端（两个门户）仍然用 `cd web && npm run dev` 启动：
+# 演示会话由 Vite 插件在本地签发，不适合放进容器对外暴露。
+
+name: edu-support
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: edu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edu -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mysql:
+    <<: *restart
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: edu
+      MYSQL_USER: edu_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+      - ./edu-service/sql/edu.sql:/docker-entrypoint-initdb.d/10-edu.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  edu-service:
+    <<: *restart
+    build: ./edu-service
+    env_file: ./edu-service/.env
+    environment:
+      API_HOST: 0.0.0.0
+      DB_HOST: mysql
+      DB_PORT: "3306"
+    ports:
+      - "8001:8001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ai-service:
+    <<: *restart
+    build: ./ai-service
+    env_file: ./ai-service/.env
+    environment:
+      API_HOST: 0.0.0.0
+      DATABASE_URL: postgresql+psycopg://edu:${POSTGRES_PASSWORD}@postgres:5432/ai_customer_service
+      BUSINESS_BASE_URL: http://edu-service:8001/api/v1
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      edu-service:
+        condition: service_started
+
+  customer-service:
+    <<: *restart
+    build: ./customer-service
+    env_file: ./customer-service/.env
+    environment:
+      API_HOST: 0.0.0.0
+      DATABASE_URL: postgresql+psycopg://edu:${POSTGRES_PASSWORD}@postgres:5432/customer_service
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      AI_SERVICE_URL: http://ai-service:8002
+      EDU_SERVICE_URL: http://edu-service:8001/api/v1
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+
+volumes:
+  pgdata:
+  mysqldata:
+  redisdata:

@@ -1,0 +1,41 @@
+[project]
+name = "edu-service"
+version = "0.2.0"
+description = "在线教育业务服务：课程、订单、支付退款、学习进度、工单与客服办理确认"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "pydantic>=2.12.5",
+  "PyJWT>=2.9,<3",
+  "pymysql>=1.1.2",
+  "python-dotenv>=1.1.1",
+  "sqlalchemy>=2.0.49",
+  "tzdata>=2024.1",
+  "uvicorn>=0.34.0",
+]
+
+[project.optional-dependencies]
+# 测试需要 fastapi.testclient，它依赖 httpx
+test = [
+  "httpx>=0.28.1",
+  "pytest>=8.4.1",
+]
+# 仅在初始化数据库 / 造数时使用，运行时不需要
+tools = [
+  "asyncmy>=0.2.11",
+  "loguru>=0.7.3",
+  "rich>=14.2.0",
+  "sqlacodegen>=4.0.3",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
